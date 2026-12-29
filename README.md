@@ -4,7 +4,9 @@
 
 ## เปิดใช้งานบน Mac mini
 
-ใช้ OrbStack ที่มี image secondbrain-check:6.0.1-ca จากขั้นทดสอบ และ Docker network ชื่อ mcp-internal เปิด OrbStack ให้พร้อมก่อนรันครั้งแรก เครื่องจะดึง nginx:stable-alpine ถ้ายังไม่มี
+เปิด OrbStack และใช้ Docker network ชื่อ mcp-internal ร่วมกับ Proxy คำสั่ง up จะ build จาก Dockerfile ด้วย BuildKit และเตรียม volumes เมื่อเริ่มครั้งแรก โดยใช้ไฟล์ release ของ obsidian-mcp 6.0.1 สำหรับ ARM64 หรือ AMD64 ที่ตรวจ SHA-256 แล้ว ฐาน Debian sid และ nginx:stable-alpine ยังเป็นแท็กที่เปลี่ยนได้
+
+หากมี volumes จากการติดตั้งเดิมแล้ว ใช้ `docker compose up -d --build --wait` ได้โดยตรง การเปลี่ยน image อาจตัดการเชื่อมต่อชั่วคราว โดยยังใช้ token และข้อมูลเดิม
 
 ```bash
 cd ~/Documents/secondbrain-mcp

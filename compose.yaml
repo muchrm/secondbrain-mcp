@@ -1,7 +1,8 @@
 name: secondbrain-local
 services:
   brain-mcp:
-    image: secondbrain-check:6.0.1-ca
+    build: .
+    image: local/secondbrain-mcp:6.0.1
     pull_policy: never
     user: "65534:65534"
     read_only: true
