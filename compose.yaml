@@ -1,0 +1,73 @@
+name: secondbrain-local
+services:
+  brain-mcp:
+    image: secondbrain-check:6.0.1-ca
+    pull_policy: never
+    user: "65534:65534"
+    read_only: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [mcp-internal]
+    tmpfs:
+      - /tmp:mode=1777,nosuid,nodev
+      - /vault/.obsidian-mcp:rw,nosuid,nodev,noexec,uid=65534,gid=65534,mode=0700,size=16m
+    environment:
+      HOME: /tmp/check
+      XDG_CONFIG_HOME: /tmp/check/config
+      XDG_CACHE_HOME: /tmp/check/cache
+      XDG_DATA_HOME: /tmp/check/data
+      XDG_STATE_HOME: /tmp/check/state
+      OBSIDIAN_TOOLS: note_read,search_text,vault_list,note_create
+    volumes:
+      - state:/state
+      - root:/vault:ro
+      - ./scripts/start.sh:/start.sh:ro
+      - type: bind
+        source: "${BRAIN_VAULT:-${HOME}/Library/Mobile Documents/iCloud~md~obsidian/Documents/SecondBrain}/index.md"
+        target: /vault/index.md
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${BRAIN_VAULT:-${HOME}/Library/Mobile Documents/iCloud~md~obsidian/Documents/SecondBrain}/wiki/projects"
+        target: /vault/wiki/projects
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${BRAIN_VAULT:-${HOME}/Library/Mobile Documents/iCloud~md~obsidian/Documents/SecondBrain}/inbox"
+        target: /vault/inbox
+        bind: {create_host_path: false}
+    command: ["/bin/sh", "/start.sh"]
+    healthcheck:
+      test: ["CMD","obsidian-mcp","access","doctor","--access-file","/state/access.json","--token-file","/state/brain.token","--path","index.md"]
+      interval: 60s
+      start_period: 20s
+      start_interval: 3s
+      timeout: 15s
+      retries: 3
+  brain-forward:
+    image: nginx:stable-alpine
+    user: "65534:65534"
+    entrypoint: ["nginx","-g","daemon off;"]
+    network_mode: "service:brain-mcp"
+    depends_on:
+      brain-mcp:
+        condition: service_healthy
+        restart: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -S -O /dev/null http://127.0.0.1:8080/mcp 2>&1 | grep -q '401 Unauthorized'"]
+      interval: 15s
+      timeout: 4s
+      retries: 3
+networks:
+  mcp-internal:
+    external: true
+volumes:
+  state: {external: true, name: secondbrain-local_state}
+  root: {external: true, name: secondbrain-local_root}

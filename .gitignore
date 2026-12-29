@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.env.*
+*.token
+*.key
+*.pem
+access.json
+*.log
+proxy-backup*/
+vault/
+state/
